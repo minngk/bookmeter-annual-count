@@ -71,30 +71,27 @@ async function fetchBookCount() {
   }
 }
 
+// Service Worker では DOMParser が使えないため、正規表現で HTML を解析する
 function parseBookCount(html) {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(html, "text/html");
-
   // 読書メーターの /data ページ: 「今年読んだ本」の冊数を取得する
-  // 複数のセレクターを試して最初にマッチしたものを使う
-  const selectors = [
-    // データページのカード形式
-    ".yearly-book-num",
-    ".data__count",
-    // セクション見出しの次の数値要素
-    "[data-count]",
+  // 複数のパターンを試して最初にマッチしたものを使う
+  const patterns = [
+    // データページのカード形式（.yearly-book-num / .data__count）
+    /class="[^"]*\byearly-book-num\b[^"]*"[^>]*>\s*(\d+)/,
+    /class="[^"]*\bdata__count\b[^"]*"[^>]*>\s*(\d+)/,
+    // data-count 属性を持つ要素
+    /<[^>]*\sdata-count\b[^>]*>\s*(\d+)/,
   ];
 
-  for (const sel of selectors) {
-    const el = doc.querySelector(sel);
-    if (el) {
-      const num = parseInt(el.textContent.trim(), 10);
-      if (!isNaN(num)) return num;
-    }
+  for (const re of patterns) {
+    const match = html.match(re);
+    if (match) return parseInt(match[1], 10);
   }
 
-  // フォールバック: テキストから「今年」「冊」を含む行を探す
-  const text = doc.body?.innerText || doc.body?.textContent || "";
+  // フォールバック: タグを除いたテキストから「今年」「冊」を含む部分を探す
+  const text = html
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "")
+    .replace(/<[^>]+>/g, " ");
   const match = text.match(/今年[^\d]*(\d+)\s*冊/);
   if (match) return parseInt(match[1], 10);
 
