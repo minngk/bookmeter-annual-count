@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "読書メーター 年間冊数",
-  "version": "1.0",
+  "version": "1.0.1",
   "description": "読書メーターの今年の読書冊数をバッジで表示します",
   "permissions": ["storage", "alarms"],
   "host_permissions": ["https://bookmeter.com/*"],
